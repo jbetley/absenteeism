@@ -1,8 +1,8 @@
 <!--
    State and District School Information Dashboard
    author:   jbetley (https://github.com/jbetley)
-   version:  1.05
-   date:     10.19.26
+   version:  1.06
+   date:     11.13.26
 -->
 
 <!DOCTYPE html>
@@ -697,6 +697,9 @@ function createAgTable(tableData, tableID) {
 
    } else if (tableID.includes('Diff') || tableID.includes('Slice')) {
 
+      console.log(tableData)
+      console.log(totalCol)
+
       if (tableID.includes('absenteeism')) {
          keys = [
             'District Name', 'Absenteeism', 'Absenteeism Change', totalCol[0]
@@ -852,6 +855,8 @@ function createAgTable(tableData, tableID) {
       onRowDoubleClicked: (params) => {
          // Do nothing if double-clicked
       },
+      enableCellTextSelection: true,
+      ensureDomOrder: true,
       rowData: tableData,
       gridId: tableID,
       tooltipShowDelay: 0,
@@ -1170,7 +1175,6 @@ async function displayDistrictInfoTable(data) {
    }
    // data[0] will be 'undefined' if selection is 'All Schools' or any district
    // that isn't in district_info
-   console.log(data[0])
    districtInfoTable(data[0], "district-info-table");
 };
 
@@ -1306,9 +1310,11 @@ async function displayAnalysisTables(data) {
       let absenteeismDiff = {},
          absenteeismSlice = {};
 
-      // If all CA data is empty, there will be neither a Slice nor a Diff, if there
-      // is CA data AND there is a "Difference" key, we will have a Diff and a
-      // Slice. If there is no "Difference" key, but CA has data, we will only have
+      console.log("attendance data test")
+      console.log(data)
+      // If all data for a topic is empty, there will be neither a Slice nor a Diff, if 
+      // there is data AND there is a "Difference" key, we will have a Diff and a
+      // Slice. If there is no "Difference" key, but data, we will only have
       // a Slice.
       if(!data.every(obj => isEmpty(obj["Chronic Absenteeism"]))) {
 

@@ -3,8 +3,8 @@
 # main application & backend               #
 ############################################
 # author:   jbetley (https://github.com/jbetley)
-# version:  1.05  # noqa: ERA001
-# date:     10/19/26
+# version:  1.06  # noqa: ERA001
+# date:     11/13/26
 
 import os
 

@@ -3,10 +3,8 @@
 # Database Queries (SQLite)                #
 ############################################
 # author:   jbetley (https://github.com/jbetley)
-# version:  1.05  # noqa: ERA001
-# date:     10/19/26
-
-import heapq
+# version:  1.06    # noqa: ERA001
+# date:     11.13.26
 
 import numpy as np
 import pandas as pd
@@ -158,6 +156,7 @@ def get_all_district_data(data):
         
     district_info_data = run_query(q, params)
 
+    
     # get funding data to add to district_info_data
     q2 = text(
         """
@@ -169,6 +168,7 @@ def get_all_district_data(data):
 
     raw_finance_data = run_query(q2, params)
     
+
     if not raw_finance_data.empty:
 
         raw_finance_data['Value'] = raw_finance_data['Value'].apply(pd.to_numeric, errors='coerce')
@@ -178,6 +178,7 @@ def get_all_district_data(data):
             columns='Category', 
             values='Value', 
         ).reset_index()
+
 
         exclude_set = {"Entity ID", "Name","Fund Year"}
         clean_col_list = [col for col in district_finance_data.columns if col not in exclude_set]
@@ -244,6 +245,8 @@ def get_analysis_data(state_id):
         values='Value', 
     ).reset_index()
 
+    print("district_finance_data")
+    print(district_finance_data)
     # Apply Fnd_ prefix to specific columns - we should be able to identify the
     # column we want to highlight by searching for the substring "Total" - which
     # comes in three flavors: "TotalStateAndLocalRevenue","TotalStateAid",
@@ -263,7 +266,8 @@ def get_analysis_data(state_id):
     raw_attendance_data["Attendance Rate"] = raw_attendance_data["Attendance Rate"].replace(
         r"^\s*$", np.nan
     )
-    
+    print("raw_attendance_data")
+    print(raw_attendance_data)
     merged_data = pd.merge(
         raw_attendance_data, district_finance_data, on='Entity ID', how='left'
     )

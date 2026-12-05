@@ -1,7 +1,7 @@
 // table processing functions
 // author:   jbetley (https://github.com/jbetley)
-// version:  1.04
-// date:     11/01/26
+// version:  1.06
+// date:     11.13.26
 
 
 // Table Formatting Functions //
