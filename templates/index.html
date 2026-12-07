@@ -1302,7 +1302,6 @@ async function displayAnalysisTables(data) {
          }
    };
 
-
    if (subTab === "absenteeismAnalysisTab") {
       absenteeismDiffContainerLabel.firstChild.textContent = "Largest Absenteeism Increase";
       absenteeismSliceContainerLabel.firstChild.textContent = "Highest Absenteeism";
@@ -1310,8 +1309,6 @@ async function displayAnalysisTables(data) {
       let absenteeismDiff = {},
          absenteeismSlice = {};
 
-      console.log("attendance data test")
-      console.log(data)
       // If all data for a topic is empty, there will be neither a Slice nor a Diff, if 
       // there is data AND there is a "Difference" key, we will have a Diff and a
       // Slice. If there is no "Difference" key, but data, we will only have
@@ -1330,10 +1327,10 @@ async function displayAnalysisTables(data) {
 
          let rawAbsenteeismSlice = structuredClone(data);
 
-         // drop districts with absenteeism of 85% or higher - districts with absenteeism
+         // drop districts with absenteeism of 70% or higher - districts with absenteeism
          // this high are almost always specialty schools (e.g., adult)
          rawAbsenteeismSlice = rawAbsenteeismSlice.filter(
-            obj => obj['Chronic Absenteeism'] !="" && obj['Chronic Absenteeism'] < .85
+            obj => obj['Chronic Absenteeism'] !="" && obj['Chronic Absenteeism'] < .70
          )
          rawAbsenteeismSlice.sort((a, b) => b['Chronic Absenteeism'] - a['Chronic Absenteeism']);
          rawAbsenteeismSlice = rawAbsenteeismSlice.slice(0, 20);
@@ -1431,6 +1428,10 @@ async function displayAnalysisTables(data) {
       attendanceDiffContainerLabel.firstChild.textContent = "Largest Attendance Decrease";
       attendanceSliceContainerLabel.firstChild.textContent = "Lowest Attendance";
 
+      console.log(subTab)
+      console.log("attendance data test")
+      console.log(data)
+
       let attendanceDiff = {},
          attendanceSlice = {};
 
@@ -1439,16 +1440,20 @@ async function displayAnalysisTables(data) {
          if (data.some(obj => 'Attendance Difference' in obj)) {
             let rawAttendanceDiff = structuredClone(data);
             rawAttendanceDiff = data.filter(obj => obj['Attendance Rate'] !="" &&
-               obj['Attendance Difference'] !="" && obj['Attendance Difference'] < -0.075
+               obj['Attendance Difference'] !="" && obj['Attendance Difference'] < 0
             )
             rawAttendanceDiff.sort((a, b) => a['Attendance Difference'] - b['Attendance Difference']);
             attendanceDiff = replaceKeys(rawAttendanceDiff, keyMap);
          }
 
+         console.log(attendanceDiff)
+
          let rawAttendanceSlice = structuredClone(data);
          rawAttendanceSlice.sort((a, b) => a['Attendance Rate'] - b['Attendance Rate']);
          rawAttendanceSlice = rawAttendanceSlice.slice(0, 20);
          attendanceSlice = replaceKeys(rawAttendanceSlice, keyMap);
+
+         console.log(attendanceSlice)
       }
 
       let attendanceDiffTableOptions,
