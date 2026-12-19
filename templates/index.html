@@ -321,10 +321,12 @@ async function downloadData(select, subtab, id) {
 
    const numericFormat = "#,##0";
    const percentFormat = "0.00%";
+
    const replaceSubstrings = {
          "Fnd_": "",
          "and": "and "
       };
+
    const fndSubstring = "Fnd_";
 
    let colsToFormatNumeric = [],
@@ -332,12 +334,45 @@ async function downloadData(select, subtab, id) {
 
    if (activeTab == "fundingTab") {
       passed = [select,"funding"];
+      keyOrder = [
+         "State","State Full","District Name","NCES ID","Entity ID","Low Grade","High Grade",
+         "Enrollment","Number Charter Schools","Number Public Schools","Address",
+         "City","State","ZIP","Type","Fund Year"
+      ];
+      colsToAlignLeft = [2,3,11,12,13]
+      fileName = "district_funding";
+
    }
    else if (activeTab == "attendanceTab") {
       passed = [select,"attend"];
+      keyOrder = [
+         "State", "Year", "District Name","Entity ID", "Attendance Rate",
+         "Chronic Absenteeism"
+      ];
+      colsToFormatPercent = ["E","F"];
+      colsToAlignLeft = [2]
+      fileName = "district_attendance";
    }
    else if (activeTab == "analysisTab") {
       passed = [select,"analysis"];
+
+      if (subtab == "attendanceAnalysisTab") {
+         keyOrder = [
+            "State", "Academic Year", "Entity ID", "District Name", "Attendance Rate", 
+            "Attendance Difference", "Fund Year"
+         ];
+         colsToFormatPercent = ["E","F"];
+         colsToAlignLeft = [3]
+         fileName = "attendance_analysis";
+      } else {
+         keyOrder = [
+            "State", "Academic Year", "Entity ID", "District Name", "Enrollment",
+            "Chronic Absenteeism", "Absenteeism Difference", "Fund Year"
+         ];
+         colsToFormatPercent = ["F","G"];
+         colsToAlignLeft = [3]
+         fileName = "absenteeism_analysis";
+      };
    }
    else {
       console.error("No tab selected.")
@@ -363,40 +398,29 @@ async function downloadData(select, subtab, id) {
          }
    });
    
-   if (activeTab == "fundingTab") {
+   // This is somewhat annoying, but because the titles of funding columns change from
+   // state to state, we need to: 1) ID the funding col names by prefix, 2) store col names
+   // in an array and remove the prefix, 3) add the cleaned col names to keyOrder, and 4)
+   // change the names of the actual Keys to match
+   if (activeTab == "fundingTab" || activeTab == "analysisTab") {
 
-      keyOrder = [
-         "State","State Full","District Name","NCES ID","Entity ID","Low Grade","High Grade",
-         "Enrollment","Number Charter Schools","Number Public Schools","Address",
-         "City","State","ZIP","Type","Fund Year"
-      ];
-
-      // colNumericFormat = "#,##0";
-      colsToAlignLeft = [2,3,11,12,13]
-      fileName = "districts_title_funding";
-
-      // Now we need to ID the funding cols by prefix, clean the strings, add
-      // the strings to keyOrder, and then change the keys to match
       let allFndKeys = data.flatMap(obj => 
          Object.keys(obj).filter(key => key.includes(fndSubstring))
          );
       let fndKeys = [...new Set(allFndKeys)];
-
       let replaceKeys = fndKeys.map(str => str.replaceAll(fndSubstring, "").replaceAll("and", "and "));
       
       // and add spaces between words
       let cleanKeys = replaceKeys.map(str => str.replace(/([a-z])([A-Z])/g, '$1 $2'));
       const numKeys = cleanKeys.length;
 
-      // once we've determined the # of funding headers, we can determine which
-      // cols to format - starting with col 15
-      const startCol = 15;
+      // get respective col index for the funding cols and convert them to corresponding alphabet
+      // character (64 is the key offset:in the ASCII table, uppercase 'A' is 65)
+      const startCol = keyOrder.length;
       let columnIdxs = [];
       for (let i = startCol; i <= (startCol + numKeys-1); i++) {
          columnIdxs.push(i);
       }
-      // convert them to corresponding alphabet character (64 is the key offset:
-      // in the ASCII table, uppercase 'A' is 65)
       colsToFormatNumeric = columnIdxs.map(num => String.fromCharCode((num+1) + 64));
 
       // add funding cols to master key order
@@ -418,67 +442,19 @@ async function downloadData(select, subtab, id) {
             })
          )
       );
-
-   }
-   else if (activeTab == "attendanceTab") {
-
-      keyOrder = [
-         "State", "Year", "District Name","Entity ID", "Attendance Rate",
-         "Chronic Absenteeism"
-      ];
-      colsToFormatPercent = ["E","F"];
-      // colNumericFormat = "0.00%";
-      colsToAlignLeft = [2]
-      fileName = "districts_attendance";
-
+   } else {
       downloadData = structuredClone(data);
    }
-   else if (activeTab == "analysisTab") {
 
-      console.log(data)
-
-// TODO: Add all available Fnd columns and Format and name appropriately- Academic Year,
-//       Fund Year, Difference to Change, etc.
-
-      if (subtab == "attendanceAnalysisTab") {
-         keyOrder = [
-            "State", "Year", "Entity ID", "District Name", "Attendance Rate", "Change", "Funding"
-         ];
-         fileName = "attendance_analysis";
-      } else {
-         keyOrder = [
-            "State", "Year", "Entity ID", "District Name", "Enrollment","Absenteeism", "Absenteeism Difference", "Fund Year"
-         ];
-         fileName = "absenteeism_analysis";
-      }
-      colsToFormatPercent = ["F","G"];
-      // colsToFormatNumeric = ["G"];
-      colsToAlignLeft = [3]
-      
-      // Now we need to ID the funding cols by prefix, clean the strings, add
-      // the strings to keyOrder, and then change the keys to match
-      let allFndKeys = data.flatMap(obj => 
-         Object.keys(obj).filter(key => key.includes(fndSubstring))
-         );
-      let fndKeys = [...new Set(allFndKeys)];
-
-      let replaceKeys = fndKeys.map(str => str.replaceAll(fndSubstring, "")) //.replaceAll("and", "and "));
-      let cleanKeys = replaceKeys.map(str => str.replace(/([a-z])([A-Z])/g, '$1 $2'));
-      keyOrder.push(...cleanKeys);
-      console.log(keyOrder)
-      
-      downloadData = structuredClone(data);
-}
-
-   else {
-      console.error("No tab selected.")
-      return
-   }
-
-   // rename State Abbreviation
-   const renameData = downloadData.map(({ ["State Abbreviation"]: State, ...rest }) => ({
-      State,
-      ...rest
+   // rename col headers
+   const renameData = downloadData.map(({ 
+      Year, 
+      "State Abbreviation": State, 
+      ...rest 
+   }) => ({
+      ...rest,
+      "Academic Year": Year,
+      State
    }));
 
    const reorderedData = reorderKeys(renameData, keyOrder);
@@ -497,6 +473,7 @@ async function downloadData(select, subtab, id) {
       // add empty sheetJS attribute for column formatting
       worksheet["!cols"] = [];
 
+      console.log(worksheet)
       let minWidth = 15;
 
       // format numerical column values
