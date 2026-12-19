@@ -178,25 +178,27 @@ def download():
     # data is in format [SchoolID, PageType]
     data = request.get_json()
 
-    school_id = data[0]
+    state_id = data[0]
     page_type = data[1]
     
     if page_type == "funding":
-        return_data = get_all_district_data(school_id)
+        return_data = get_all_district_data(state_id)
     elif page_type == "attend":
-        return_data = get_attendance_data(school_id)
+        return_data = get_attendance_data(state_id)
+    elif page_type == "analysis":
+        return_data = get_analysis_data([state_id]) # expecting a list
     else:
         return {}
-        
+    
     return [
         {k: v for k, v in m.items() if v == v and v is not None}
         for m in return_data.to_dict(orient="records")
     ]
 
 
-if __name__ == "__main__":
-    application.run(host="127.0.0.1", port="8001")
-
 # if __name__ == "__main__":
-#     application.run(host="0.0.0.0", port=4000, debug=True)  # noqa: S104, S201
+#     application.run(host="127.0.0.1", port="8001")
+
+if __name__ == "__main__":
+    application.run(host="0.0.0.0", port=4000, debug=False)  # noqa: S104, S201
     

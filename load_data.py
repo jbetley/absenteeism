@@ -199,7 +199,6 @@ def get_all_district_data(data):
         # after merging, find the name of the funding column that contains
         # the absolute max value and sort by that column
         # max_value = merged_data[tagged_col_list].max().max()
-
         max_column = merged_data[tagged_col_list].max().idxmax()
 
         merged_data = merged_data.sort_values(by=max_column, ascending=False)
@@ -213,7 +212,6 @@ def get_all_district_data(data):
 
 
 def get_analysis_data(state_id):
-    
     params = {"state_id": state_id[0]}
 
     # attendance data
@@ -245,8 +243,6 @@ def get_analysis_data(state_id):
         values='Value', 
     ).reset_index()
 
-    print("district_finance_data")
-    print(district_finance_data)
     # Apply Fnd_ prefix to specific columns - we should be able to identify the
     # column we want to highlight by searching for the substring "Total" - which
     # comes in three flavors: "TotalStateAndLocalRevenue","TotalStateAid",
@@ -266,8 +262,6 @@ def get_analysis_data(state_id):
     raw_attendance_data["Attendance Rate"] = raw_attendance_data["Attendance Rate"].replace(
         r"^\s*$", np.nan
     )
-    print("raw_attendance_data")
-    print(raw_attendance_data)
     merged_data = pd.merge(
         raw_attendance_data, district_finance_data, on='Entity ID', how='left'
     )

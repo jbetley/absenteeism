@@ -310,16 +310,25 @@ async function getAnalysisData(state) {
 };
 
 
-async function downloadData(select, id) {
+async function downloadData(select, subtab, id) {
 
    const activeTab = document.querySelector(".tab.main.active").id;
    let keyOrder,
       passed,
-      colNumericFormat,
+      // colNumericFormat,
       colsToAlignLeft,
       fileName;
 
-   let colsToFormatNumeric = [];
+   const numericFormat = "#,##0";
+   const percentFormat = "0.00%";
+   const replaceSubstrings = {
+         "Fnd_": "",
+         "and": "and "
+      };
+   const fndSubstring = "Fnd_";
+
+   let colsToFormatNumeric = [],
+       colsToFormatPercent = [];;
 
    if (activeTab == "fundingTab") {
       passed = [select,"funding"];
@@ -362,18 +371,12 @@ async function downloadData(select, id) {
          "City","State","ZIP","Type","Fund Year"
       ];
 
-      colNumericFormat = "#,##0";
+      // colNumericFormat = "#,##0";
       colsToAlignLeft = [2,3,11,12,13]
       fileName = "districts_title_funding";
 
       // Now we need to ID the funding cols by prefix, clean the strings, add
       // the strings to keyOrder, and then change the keys to match
-      const replaceSubstrings = {
-         "Fnd_": "",
-         "and": "and "
-      };
-      const fndSubstring = "Fnd_";
-
       let allFndKeys = data.flatMap(obj => 
          Object.keys(obj).filter(key => key.includes(fndSubstring))
          );
@@ -423,32 +426,54 @@ async function downloadData(select, id) {
          "State", "Year", "District Name","Entity ID", "Attendance Rate",
          "Chronic Absenteeism"
       ];
-      colsToFormatNumeric = ["E","F"];
-      colNumericFormat = "0.00%";
+      colsToFormatPercent = ["E","F"];
+      // colNumericFormat = "0.00%";
       colsToAlignLeft = [2]
       fileName = "districts_attendance";
 
       downloadData = structuredClone(data);
    }
    else if (activeTab == "analysisTab") {
-      // check if activetab is attendance or absenteeism
-      console.log("DOWNLOGDSING ANALYSIS")
-      // keyOrder = [
-      //    "State", "Year", "District Name","Entity ID", "Attendance Rate",
-      //    "Chronic Absenteeism"
-      // ];
-      // colsToFormatNumeric = ["E","F"];
-      // colNumericFormat = "0.00%";
-      // colsToAlignLeft = [2]
-      // fileName = "districts_attendance";
 
-      // downloadData = structuredClone(data);
+      console.log(data)
+
+// TODO: Add all available Fnd columns and Format and name appropriately- Academic Year,
+//       Fund Year, Difference to Change, etc.
+
+      if (subtab == "attendanceAnalysisTab") {
+         keyOrder = [
+            "State", "Year", "Entity ID", "District Name", "Attendance Rate", "Change", "Funding"
+         ];
+         fileName = "attendance_analysis";
+      } else {
+         keyOrder = [
+            "State", "Year", "Entity ID", "District Name", "Enrollment","Absenteeism", "Absenteeism Difference", "Fund Year"
+         ];
+         fileName = "absenteeism_analysis";
+      }
+      colsToFormatPercent = ["F","G"];
+      // colsToFormatNumeric = ["G"];
+      colsToAlignLeft = [3]
+      
+      // Now we need to ID the funding cols by prefix, clean the strings, add
+      // the strings to keyOrder, and then change the keys to match
+      let allFndKeys = data.flatMap(obj => 
+         Object.keys(obj).filter(key => key.includes(fndSubstring))
+         );
+      let fndKeys = [...new Set(allFndKeys)];
+
+      let replaceKeys = fndKeys.map(str => str.replaceAll(fndSubstring, "")) //.replaceAll("and", "and "));
+      let cleanKeys = replaceKeys.map(str => str.replace(/([a-z])([A-Z])/g, '$1 $2'));
+      keyOrder.push(...cleanKeys);
+      console.log(keyOrder)
+      
+      downloadData = structuredClone(data);
 }
 
    else {
       console.error("No tab selected.")
       return
-      }
+   }
 
    // rename State Abbreviation
    const renameData = downloadData.map(({ ["State Abbreviation"]: State, ...rest }) => ({
@@ -458,6 +483,8 @@ async function downloadData(select, id) {
 
    const reorderedData = reorderKeys(renameData, keyOrder);
    
+   console.log(reorderedData)
+
    if (id == "csvButton") {
       const csv = convertArrayToCSV(reorderedData);
       downloadCSV(csv, fileName + ".csv");
@@ -474,9 +501,14 @@ async function downloadData(select, id) {
 
       // format numerical column values
       for (let col of colsToFormatNumeric) {
-         formatColumn(worksheet, col, colNumericFormat)
+         formatColumn(worksheet, col, numericFormat)
       };
-      
+
+      // format percent col values
+      for (let col of colsToFormatPercent) {
+         formatColumn(worksheet, col, percentFormat)
+      };
+
       // Adjust with of column to greater of: max header length,
       // max property length, or minimum width
       for (let i = 0; i < keyOrder.length; ++i) {
@@ -697,9 +729,6 @@ function createAgTable(tableData, tableID) {
 
    } else if (tableID.includes('Diff') || tableID.includes('Slice')) {
 
-      console.log(tableData)
-      console.log(totalCol)
-
       if (tableID.includes('absenteeism')) {
          keys = [
             'District Name', 'Absenteeism', 'Absenteeism Change', totalCol[0]
@@ -876,7 +905,7 @@ function createAgTable(tableData, tableID) {
 // Download buttons
 document.querySelectorAll('.button-tab')
    .forEach(btn => btn.addEventListener('click', function() {
-      downloadData(stateSelection.value, this.id);
+      downloadData(stateSelection.value, document.querySelector(".tab.sub.active").id, this.id);
       })
    );
 
@@ -1155,8 +1184,6 @@ async function displayDistrictInfoTable(data) {
 
    const districtNameIdx = districtSelection.options[districtSelection.selectedIndex];
 
-   // let tableData;
-
    if (districtNameIdx != undefined) {
 
       const districtName = districtNameIdx.text;
@@ -1428,10 +1455,6 @@ async function displayAnalysisTables(data) {
       attendanceDiffContainerLabel.firstChild.textContent = "Largest Attendance Decrease";
       attendanceSliceContainerLabel.firstChild.textContent = "Lowest Attendance";
 
-      console.log(subTab)
-      console.log("attendance data test")
-      console.log(data)
-
       let attendanceDiff = {},
          attendanceSlice = {};
 
@@ -1446,14 +1469,10 @@ async function displayAnalysisTables(data) {
             attendanceDiff = replaceKeys(rawAttendanceDiff, keyMap);
          }
 
-         console.log(attendanceDiff)
-
          let rawAttendanceSlice = structuredClone(data);
          rawAttendanceSlice.sort((a, b) => a['Attendance Rate'] - b['Attendance Rate']);
          rawAttendanceSlice = rawAttendanceSlice.slice(0, 20);
          attendanceSlice = replaceKeys(rawAttendanceSlice, keyMap);
-
-         console.log(attendanceSlice)
       }
 
       let attendanceDiffTableOptions,
